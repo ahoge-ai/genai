@@ -1,0 +1,13 @@
+{
+  "name": "@ahoge/genai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./image": "./src/image/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  }
+}
