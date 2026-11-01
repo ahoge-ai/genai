@@ -81,14 +81,14 @@ interface Action<In extends z.ZodObject = z.ZodObject, Out extends z.ZodObject =
 interface ActionContext {
   ensureShape(shape: BuildEnv["shape"]): Promise<void>;   // rebuilds shape-dependent components
   dispatch(componentId: string, inputs: Record<string, MLTensor>): Promise<Record<string, MLTensor>>;
-  tensor(spec: TensorSpec, data?: ArrayBufferView): MLTensor;
+  tensor(spec: TensorSpec, data?: ArrayBufferView): Promise<MLTensor>;   // WebNN createTensor is async
   read(t: MLTensor): Promise<ArrayBuffer>;
   computeType(componentId: string): MLOperandDataType;
-  asset<T>(name: string): Promise<T>;
+  asset<T>(name: string): T;           // assets are preloaded by BrowserImageHost.create()
   scheduler(id: string, steps: number): SchedulerInstance;
   rng(seed: number): Rng;
   encodePng(rgba: Uint8ClampedArray, width: number, height: number): Promise<Uint8Array>;
-  progress(e: { stage: string; step?: number; total?: number }): void;
+  progress(e: { stage: "rebuild" | "encode" | "denoise" | "decode"; step?: number; total?: number }): void;
   warn(code: string, message: string, details?: Record<string, unknown>): void;
   signal: AbortSignal;
 }

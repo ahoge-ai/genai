@@ -26,13 +26,13 @@ logic, protocol round-trip tests, and browser tests for WebNN graphs. SD1.5 end-
 
 **Purpose**: Package layout, dependencies, test tooling
 
-- [ ] T001 Add `zod` (v4) dependency and `vitest`, `@vitest/browser`, `playwright` dev dependencies to packages/genai/package.json; add `test` and `test:browser` scripts
-- [ ] T002 Replace the `./image` export with `./protocol` → `./src/protocol/index.ts` and `./webnn` → `./src/webnn/index.ts` in packages/genai/package.json; update packages/genai/src/index.ts to re-export protocol only
-- [ ] T003 Move packages/genai/src/image/ stub into packages/genai/src/webnn/image/ (pipeline.ts, pipelines/sd15/index.ts), deleting the old files
-- [ ] T004 [P] Add `"lib": ["ES2022", "DOM", "DOM.Iterable"]` and Vitest types to packages/genai/tsconfig.json
-- [ ] T005 [P] Create packages/genai/vitest.config.ts (Node env, `tests/unit/**`) and packages/genai/vitest.browser.config.ts (Playwright Chromium with `--enable-features=WebMachineLearningNeuralNetwork`, `tests/browser/**`)
-- [ ] T006 [P] Add `test` script to root package.json running `pnpm -r test`
-- [ ] T007 Update apps/gen-ui/src/App.tsx to remove the `@ahoge/genai/image` import (placeholder shell) so `pnpm typecheck` passes after T002–T003
+- [X] T001 Add `zod` (v4) dependency and `vitest`, `@vitest/browser`, `playwright` dev dependencies to packages/genai/package.json; add `test` and `test:browser` scripts
+- [X] T002 Replace the `./image` export with `./protocol` → `./src/protocol/index.ts` and `./webnn` → `./src/webnn/index.ts` in packages/genai/package.json; update packages/genai/src/index.ts to re-export protocol only
+- [X] T003 Move packages/genai/src/image/ stub into packages/genai/src/webnn/image/ (pipeline.ts, pipelines/sd15/index.ts), deleting the old files
+- [X] T004 [P] Add `"lib": ["ES2022", "DOM", "DOM.Iterable"]` and Vitest types to packages/genai/tsconfig.json
+- [X] T005 [P] Create packages/genai/vitest.config.ts (Node env, `tests/unit/**`) and packages/genai/vitest.browser.config.ts (Playwright Chromium with `--enable-features=WebMachineLearningNeuralNetwork`, `tests/browser/**`)
+- [X] T006 [P] Add `test` script to root package.json running `pnpm -r test`
+- [X] T007 Update apps/gen-ui/src/App.tsx to remove the `@ahoge/genai/image` import (placeholder shell) so `pnpm typecheck` passes after T002–T003
 
 ---
 
@@ -44,63 +44,63 @@ logic, protocol round-trip tests, and browser tests for WebNN graphs. SD1.5 end-
 
 ### Protocol (`@ahoge/genai/protocol`)
 
-- [ ] T008 [P] Define all wire types and the `ImageGenerationHost` interface exactly as in contracts/host-protocol.md in packages/genai/src/protocol/image-host.ts
-- [ ] T009 [P] Define `ErrorCode` union, `HostError` class (code, message, details) and `isHostError` in packages/genai/src/protocol/errors.ts
-- [ ] T010 [P] Define `FieldMeta` (`label`, `description`, `control`, `catalog`, `step`, `group`, `order`) and `OutputMeta` (`kind: "image" | "video"`) in packages/genai/src/protocol/schema-meta.ts
-- [ ] T011 Implement `defineTask`, `implementTask` (`restrict` must accept a subset of base values, checked via representative values; `extend` keys colliding with base keys → `TypeError` and compile-time error) and `toActionSchema` (wraps `z.toJSONSchema`, `Uint8Array` → `{ type: "string", contentEncoding: "base64" }`) in packages/genai/src/protocol/tasks/task.ts
-- [ ] T012 Define the base txt2img contract (fields, limits, defaults, meta, PNG output) per contracts/txt2img-task.md in packages/genai/src/protocol/tasks/txt2img.ts
-- [ ] T013 [P] Implement JSON wire codec (`encodeWire`/`decodeWire`: `Uint8Array` ↔ `{ $bytes: base64 }`; `encodeWire` throws a typed error on `handle` sources) in packages/genai/src/protocol/wire.ts
-- [ ] T014 Export protocol modules from packages/genai/src/protocol/index.ts
-- [ ] T015 [P] Unit tests for task rules (extend collision, restrict subset/non-subset, JSON Schema contains meta and base64 encoding) in packages/genai/tests/unit/protocol/task.test.ts
+- [X] T008 [P] Define all wire types and the `ImageGenerationHost` interface exactly as in contracts/host-protocol.md in packages/genai/src/protocol/image-host.ts
+- [X] T009 [P] Define `ErrorCode` union, `HostError` class (code, message, details) and `isHostError` in packages/genai/src/protocol/errors.ts
+- [X] T010 [P] Define `FieldMeta` (`label`, `description`, `control`, `catalog`, `step`, `group`, `order`) and `OutputMeta` (`kind: "image" | "video"`) in packages/genai/src/protocol/schema-meta.ts
+- [X] T011 Implement `defineTask`, `implementTask` (`restrict` must accept a subset of base values, checked via representative values; `extend` keys colliding with base keys → `TypeError` and compile-time error) and `toActionSchema` (wraps `z.toJSONSchema`, `Uint8Array` → `{ type: "string", contentEncoding: "base64" }`) in packages/genai/src/protocol/tasks/task.ts
+- [X] T012 Define the base txt2img contract (fields, limits, defaults, meta, PNG output) per contracts/txt2img-task.md in packages/genai/src/protocol/tasks/txt2img.ts
+- [X] T013 [P] Implement JSON wire codec (`encodeWire`/`decodeWire`: `Uint8Array` ↔ `{ $bytes: base64 }`; `encodeWire` throws a typed error on `handle` sources) in packages/genai/src/protocol/wire.ts
+- [X] T014 Export protocol modules from packages/genai/src/protocol/index.ts
+- [X] T015 [P] Unit tests for task rules (extend collision, restrict subset/non-subset, JSON Schema contains meta and base64 encoding) in packages/genai/tests/unit/protocol/task.test.ts
 
 ### Browser host core — WebNN and runtime
 
-- [ ] T016 [P] Write minimal WebNN declarations (`navigator.ml`, `MLContext` incl. `opSupportLimits`, `createTensor`, `writeTensor`, `readTensor`, `dispatch`; `MLGraphBuilder` ops used by `nn`; `MLOperand`, `MLTensor`, `MLOperandDataType`) in packages/genai/src/webnn/core/webnn/webnn.d.ts
-- [ ] T017 Implement `createContext()` (`powerPreference: "high-performance"`, `no-webnn` when absent) and `opDataTypes(context)` mapping `opSupportLimits()` to op → supported input data types in packages/genai/src/webnn/core/webnn/context.ts
-- [ ] T018 [P] Implement event-stream helpers (non-terminal `warning` support included) (`eventStream` producing `AsyncIterable` from a producer with `AbortSignal`, cancel on `return()`, exactly one terminal/error event) in packages/genai/src/webnn/core/runtime/stream.ts
-- [ ] T019 [P] Implement seeded PRNG (xoshiro128**) with `nextFloat` and Box–Muller `normal()` and `fillNormal(Float32Array)` in packages/genai/src/webnn/core/runtime/rng.ts
-- [ ] T020 [P] Implement cooperative `yieldToEventLoop()` and `throwIfAborted(signal)` (→ `HostError("aborted")`) in packages/genai/src/webnn/core/runtime/scheduling.ts
+- [X] T016 [P] Write minimal WebNN declarations (`navigator.ml`, `MLContext` incl. `opSupportLimits`, `createTensor`, `writeTensor`, `readTensor`, `dispatch`; `MLGraphBuilder` ops used by `nn`; `MLOperand`, `MLTensor`, `MLOperandDataType`) in packages/genai/src/webnn/core/webnn/webnn.d.ts
+- [X] T017 Implement `createContext()` (`powerPreference: "high-performance"`, `no-webnn` when absent) and `opDataTypes(context)` mapping `opSupportLimits()` to op → supported input data types in packages/genai/src/webnn/core/webnn/context.ts
+- [X] T018 [P] Implement event-stream helpers (non-terminal `warning` support included) (`eventStream` producing `AsyncIterable` from a producer with `AbortSignal`, cancel on `return()`, exactly one terminal/error event) in packages/genai/src/webnn/core/runtime/stream.ts
+- [X] T019 [P] Implement seeded PRNG (xoshiro128**) with `nextFloat` and Box–Muller `normal()` and `fillNormal(Float32Array)` in packages/genai/src/webnn/core/runtime/rng.ts
+- [X] T020 [P] Implement cooperative `yieldToEventLoop()` and `throwIfAborted(signal)` (→ `HostError("aborted")`) in packages/genai/src/webnn/core/runtime/scheduling.ts
 
 ### Browser host core — weights
 
-- [ ] T021 [P] Implement `ByteSource` and `fileSource(handle)` using `File.slice` per contracts/weights-api.md in packages/genai/src/webnn/core/weights/byte-source.ts
-- [ ] T022 [P] Implement `.safetensors` `FileReader` (8-byte LE header length, JSON header, skip `__metadata__`, absolute offsets, dtype mapping F16/F32/BF16/I32/I64; `corrupt-file` on bad length, invalid JSON, or offsets past size) in packages/genai/src/webnn/core/weights/readers/safetensors.ts
-- [ ] T023 Implement reader registry (`registerReader`, modality-tagged file/folder readers) and `indexSources(sources, "image")` (folder → first recognising folder reader, else direct child files; file → reader by extension, `no-reader` otherwise) in packages/genai/src/webnn/core/weights/readers/index.ts
-- [ ] T024 [P] Implement `NameScheme` type and helpers (`prefixScheme(prefix, folder?)`, `renameScheme(table)`) in packages/genai/src/webnn/core/weights/naming.ts
-- [ ] T025 Implement `resolveCoverage(component, index)` per data-model.md coverage rules ("first naming scheme matching ≥1 tensor decides"; all manifest tensors with compatible shape → `located`; else `mismatch`; two sources → `conflict`; none → `missing` with `downloads`) in packages/genai/src/webnn/core/weights/coverage.ts
-- [ ] T026 [P] Implement `convert(data, from, to)` (f16↔f32, bf16→f32, bf16→f16; f32→f16 clamps to ±65504 and counts overflows; `Float16Array` when available, scalar fallback) in packages/genai/src/webnn/core/weights/convert.ts
-- [ ] T027 Implement `resolvePrecision(component, entries, opDataTypes, override?)` (candidates = types supported by all component ops ∩ `require`; order override → `prefer` → checkpoint dtype → smallest; first reachable by known conversion; else `no-precision`) in packages/genai/src/webnn/core/weights/precision.ts
-- [ ] T028 Implement component loader (sequential per component: read tensor → transform → convert → `builder.constant` → `component.build` → `builder.build`; byte progress events; at most one tensor in JS memory; `throwIfAborted` between tensors) in packages/genai/src/webnn/core/weights/loader.ts
-- [ ] T029 [P] Unit tests for safetensors reader (valid, truncated, bad JSON, offsets past size) using in-memory `ByteSource` in packages/genai/tests/unit/weights/safetensors.test.ts
-- [ ] T030 [P] Unit tests for coverage (located, mismatch with missing/mismatched lists, conflict, missing) in packages/genai/tests/unit/weights/coverage.test.ts
-- [ ] T031 [P] Unit tests for `convert` and `resolvePrecision` (fp16 supported/unsupported, override, `require`, no reachable precision) in packages/genai/tests/unit/weights/precision.test.ts
-- [ ] T032 [P] Fake `FileSystemFileHandle`/`FileSystemDirectoryHandle` test helpers (in-memory files, permissions) in packages/genai/tests/helpers/fs-handles.ts
+- [X] T021 [P] Implement `ByteSource` and `fileSource(handle)` using `File.slice` per contracts/weights-api.md in packages/genai/src/webnn/core/weights/byte-source.ts
+- [X] T022 [P] Implement `.safetensors` `FileReader` (8-byte LE header length, JSON header, skip `__metadata__`, absolute offsets, dtype mapping F16/F32/BF16/I32/I64; `corrupt-file` on bad length, invalid JSON, or offsets past size) in packages/genai/src/webnn/core/weights/readers/safetensors.ts
+- [X] T023 Implement reader registry (`registerReader`, modality-tagged file/folder readers) and `indexSources(sources, "image")` (folder → first recognising folder reader, else direct child files; file → reader by extension, `no-reader` otherwise) in packages/genai/src/webnn/core/weights/readers/index.ts
+- [X] T024 [P] Implement `NameScheme` type and helpers (`prefixScheme(prefix, folder?)`, `renameScheme(table)`) in packages/genai/src/webnn/core/weights/naming.ts
+- [X] T025 Implement `resolveCoverage(component, index)` per data-model.md coverage rules ("first naming scheme matching ≥1 tensor decides"; all manifest tensors with compatible shape → `located`; else `mismatch`; two sources → `conflict`; none → `missing` with `downloads`) in packages/genai/src/webnn/core/weights/coverage.ts
+- [X] T026 [P] Implement `convert(data, from, to)` (f16↔f32, bf16→f32, bf16→f16; f32→f16 clamps to ±65504 and counts overflows; `Float16Array` when available, scalar fallback) in packages/genai/src/webnn/core/weights/convert.ts
+- [X] T027 Implement `resolvePrecision(component, entries, opDataTypes, override?)` (candidates = types supported by all component ops ∩ `require`; order override → `prefer` → checkpoint dtype → smallest; first reachable by known conversion; else `no-precision`) in packages/genai/src/webnn/core/weights/precision.ts
+- [X] T028 Implement component loader (sequential per component: read tensor → transform → convert → `builder.constant` → `component.build` → `builder.build`; byte progress events; at most one tensor in JS memory; `throwIfAborted` between tensors) in packages/genai/src/webnn/core/weights/loader.ts
+- [X] T029 [P] Unit tests for safetensors reader (valid, truncated, bad JSON, offsets past size) using in-memory `ByteSource` in packages/genai/tests/unit/weights/safetensors.test.ts
+- [X] T030 [P] Unit tests for coverage (located, mismatch with missing/mismatched lists, conflict, missing) in packages/genai/tests/unit/weights/coverage.test.ts
+- [X] T031 [P] Unit tests for `convert` and `resolvePrecision` (fp16 supported/unsupported, override, `require`, no reachable precision) in packages/genai/tests/unit/weights/precision.test.ts
+- [X] T032 [P] Fake `FileSystemFileHandle`/`FileSystemDirectoryHandle` test helpers (in-memory files, permissions) in packages/genai/tests/helpers/fs-handles.ts
 
 ### Browser host core — graph helpers
 
-- [ ] T033 [P] Implement `nn` helpers: `linear`, `conv2d`, `groupNorm` (reshape → `layerNormalization` over group axes → reshape → scale/bias), `layerNorm`, `silu`, `quickGelu`, `geglu`, `attention` (q/k/v matmul, softmax, optional causal mask), `upsampleNearest2x`, `timestepEmbedding` in packages/genai/src/webnn/core/nn/index.ts
-- [ ] T034 [P] Browser tests for `nn` helpers against hand-computed small tensors (skip when WebNN unavailable) in packages/genai/tests/browser/nn.test.ts
+- [X] T033 [P] Implement `nn` helpers: `linear`, `conv2d`, `groupNorm` (reshape → `layerNormalization` over group axes → reshape → scale/bias), `layerNorm`, `silu`, `quickGelu`, `geglu`, `attention` (q/k/v matmul, softmax, optional causal mask), `upsampleNearest2x`, `timestepEmbedding` in packages/genai/src/webnn/core/nn/index.ts
+- [X] T034 [P] Browser tests for `nn` helpers against hand-computed small tensors (skip when WebNN unavailable) in packages/genai/tests/browser/nn.test.ts
 
 ### Browser host core — pipelines, schedulers, host
 
-- [ ] T035 Implement `defineComponent`, `defineAction`, `defineImagePipeline` with definition-time checks (unique component ids, scheduler ids exist and support `predictionType`, task rules) and `ActionContext` per contracts/pipeline-api.md in packages/genai/src/webnn/image/pipeline.ts
-- [ ] T036 [P] Implement `sizeFields(constraint)` (`z.number().int().multipleOf().min().max().default()` with `control: "slider"` and `step` = `multipleOf`) in packages/genai/src/webnn/image/shape.ts
-- [ ] T037 [P] Define `Scheduler`/`SchedulerInstance` interfaces, `NoiseScheduleConfig` (scaled-linear betas, 1000 train steps), catalog array, and `schedulerField()` (`z.enum(...).default().meta({ control: "select", catalog: "scheduler" })`) in packages/genai/src/webnn/image/schedulers/index.ts
-- [ ] T038 [P] Implement Euler discrete scheduler in packages/genai/src/webnn/image/schedulers/euler.ts
-- [ ] T039 [P] Unit tests for Euler (timesteps/sigmas match reference values for 25 steps; deterministic step) in packages/genai/tests/unit/schedulers/euler.test.ts
-- [ ] T040 Create empty pipeline registry in packages/genai/src/webnn/image/registry.ts
-- [ ] T041 Implement in-memory model store (entries by id, stable ids) behind a `ModelStore` interface in packages/genai/src/webnn/store.ts
-- [ ] T042 Implement `BrowserImageHost` skeleton: async factory `BrowserImageHost.create()` that fetches all registered pipelines' assets before returning (so no method, including `loadModel`, can hit the network), `describe()` (source kinds `["handle"]`, device summary, scheduler catalog, pipelines, `capabilities: { authorize: false }` until T081), `discover(source, { signal })` (cancellable; indexSources → each pipeline's `detect` → coverage → compatibility via R2/R3, headers only), `addModel()` (re-verify; reject `incomplete`/`mismatch`/`conflict`), `listModels()`, `removeModel()`, `loadModel()` (stream: `check` event carrying `precision` per component → per-component read/convert/build → `loaded`), `unloadModel()` (cancel running generation first), `generate()` (`not-loaded`, validate → `invalid-input`, run action, forward `ctx.warn` as `warning` events, PNG output) in packages/genai/src/webnn/host.ts
-- [ ] T043 Implement PNG encoding (`OffscreenCanvas.convertToBlob({ type: "image/png" })` → `Uint8Array`) used by `ActionContext.encodePng` in packages/genai/src/webnn/core/runtime/png.ts
-- [ ] T044 Export host, registry, and pipeline-author API from packages/genai/src/webnn/index.ts
-- [ ] T045 [P] Protocol round-trip tests: every method's request, response, and event types (including `warning` events and `check` events with `precision`), built with `path`/`url` sources, pass `decodeWire(JSON.parse(JSON.stringify(encodeWire(x))))` deep-equal; `encodeWire` throws a typed error for `handle` sources (SC-008) in packages/genai/tests/unit/protocol/round-trip.test.ts
+- [X] T035 Implement `defineComponent`, `defineAction`, `defineImagePipeline` with definition-time checks (unique component ids, scheduler ids exist and support `predictionType`, task rules) and `ActionContext` per contracts/pipeline-api.md in packages/genai/src/webnn/image/pipeline.ts
+- [X] T036 [P] Implement `sizeFields(constraint)` (`z.number().int().multipleOf().min().max().default()` with `control: "slider"` and `step` = `multipleOf`) in packages/genai/src/webnn/image/shape.ts
+- [X] T037 [P] Define `Scheduler`/`SchedulerInstance` interfaces, `NoiseScheduleConfig` (scaled-linear betas, 1000 train steps), catalog array, and `schedulerField()` (`z.enum(...).default().meta({ control: "select", catalog: "scheduler" })`) in packages/genai/src/webnn/image/schedulers/index.ts
+- [X] T038 [P] Implement Euler discrete scheduler in packages/genai/src/webnn/image/schedulers/euler.ts
+- [X] T039 [P] Unit tests for Euler (timesteps/sigmas match reference values for 25 steps; deterministic step) in packages/genai/tests/unit/schedulers/euler.test.ts
+- [X] T040 Create empty pipeline registry in packages/genai/src/webnn/image/registry.ts
+- [X] T041 Implement in-memory model store (entries by id, stable ids) behind a `ModelStore` interface in packages/genai/src/webnn/store.ts
+- [X] T042 Implement `BrowserImageHost` skeleton: async factory `BrowserImageHost.create()` that fetches all registered pipelines' assets before returning (so no method, including `loadModel`, can hit the network), `describe()` (source kinds `["handle"]`, device summary, scheduler catalog, pipelines, `capabilities: { authorize: false }` until T081), `discover(source, { signal })` (cancellable; indexSources → each pipeline's `detect` → coverage → compatibility via R2/R3, headers only), `addModel()` (re-verify; reject `incomplete`/`mismatch`/`conflict`), `listModels()`, `removeModel()`, `loadModel()` (stream: `check` event carrying `precision` per component → per-component read/convert/build → `loaded`), `unloadModel()` (cancel running generation first), `generate()` (`not-loaded`, validate → `invalid-input`, run action, forward `ctx.warn` as `warning` events, PNG output) in packages/genai/src/webnn/host.ts
+- [X] T043 Implement PNG encoding (`OffscreenCanvas.convertToBlob({ type: "image/png" })` → `Uint8Array`) used by `ActionContext.encodePng` in packages/genai/src/webnn/core/runtime/png.ts
+- [X] T044 Export host, registry, and pipeline-author API from packages/genai/src/webnn/index.ts
+- [X] T045 [P] Protocol round-trip tests: every method's request, response, and event types (including `warning` events and `check` events with `precision`), built with `path`/`url` sources, pass `decodeWire(JSON.parse(JSON.stringify(encodeWire(x))))` deep-equal; `encodeWire` throws a typed error for `handle` sources (SC-008) in packages/genai/tests/unit/protocol/round-trip.test.ts
 
 ### UI plumbing
 
-- [ ] T046 [P] Create host instance module (only file importing `@ahoge/genai/webnn`; exports `host: ImageGenerationHost`) in apps/gen-ui/src/host.ts
-- [ ] T047 [P] Implement `useHostStream` hook (consume `AsyncIterable` events, latest progress, accumulated `warning` events, terminal value, error, cancel via `AbortController`) in apps/gen-ui/src/hooks/useHostStream.ts
-- [ ] T048 [P] Implement `SchemaForm` rendering JSON Schema subset (`string`, `number`/`integer` with `minimum`/`maximum`/`multipleOf`, `boolean`, `enum`, `const`, `default`) with FieldMeta controls via Mantine, catalog-backed enums as dropdowns with labels/descriptions from `describe().catalogs`, inline validation, "unsupported field" placeholder in apps/gen-ui/src/components/SchemaForm.tsx
-- [ ] T049 Build App shell layout (header with host/device status from `describe()`, model list pane, main pane) in apps/gen-ui/src/App.tsx
+- [X] T046 [P] Create host instance module (only file importing `@ahoge/genai/webnn`; exports `host: ImageGenerationHost`) in apps/gen-ui/src/host.ts
+- [X] T047 [P] Implement `useHostStream` hook (consume `AsyncIterable` events, latest progress, accumulated `warning` events, terminal value, error, cancel via `AbortController`) in apps/gen-ui/src/hooks/useHostStream.ts
+- [X] T048 [P] Implement `SchemaForm` rendering JSON Schema subset (`string`, `number`/`integer` with `minimum`/`maximum`/`multipleOf`, `boolean`, `enum`, `const`, `default`) with FieldMeta controls via Mantine, catalog-backed enums as dropdowns with labels/descriptions from `describe().catalogs`, inline validation, "unsupported field" placeholder in apps/gen-ui/src/components/SchemaForm.tsx
+- [X] T049 Build App shell layout (header with host/device status from `describe()`, model list pane, main pane) in apps/gen-ui/src/App.tsx
 
 **Checkpoint**: Foundation ready — host compiles with no pipelines; round-trip and unit tests pass
 
@@ -126,9 +126,9 @@ logic, protocol round-trip tests, and browser tests for WebNN graphs. SD1.5 end-
 - [ ] T059 [US1] Implement SD1.5 `detect` (key tensors present, cross-attention width 768, 4 latent channels; 9-channel → variant `inpainting` unsupported) in packages/genai/src/webnn/image/pipelines/sd15/detect.ts
 - [ ] T060 [US1] Implement txt2img action (`implementTask` with `sizeFields` and `schedulerField`; run: `ensureShape` → tokenize ×2 (`ctx.warn("prompt-truncated", …)` when truncated) → text encoder ×2 → seeded noise × `initNoiseSigma` → scheduler loop with batch-2 UNet + CFG + progress → /0.18215 → VAE → RGBA → `encodePng`) in packages/genai/src/webnn/image/pipelines/sd15/txt2img.ts
 - [ ] T061 [US1] Assemble SD1.5 pipeline (`defineImagePipeline`, required ops, schedulers `{ compatible: [...], default: "euler" }`, `diffusersClassNames: ["StableDiffusionPipeline"]`) in packages/genai/src/webnn/image/pipelines/sd15/index.ts and register it in packages/genai/src/webnn/image/registry.ts
-- [ ] T062 [P] [US1] Implement Euler Ancestral scheduler in packages/genai/src/webnn/image/schedulers/euler-ancestral.ts
-- [ ] T063 [P] [US1] Implement DDIM scheduler (eta 0) in packages/genai/src/webnn/image/schedulers/ddim.ts
-- [ ] T064 [P] [US1] Implement DPM++ 2M scheduler in packages/genai/src/webnn/image/schedulers/dpmpp-2m.ts
+- [X] T062 [P] [US1] Implement Euler Ancestral scheduler in packages/genai/src/webnn/image/schedulers/euler-ancestral.ts
+- [X] T063 [P] [US1] Implement DDIM scheduler (eta 0) in packages/genai/src/webnn/image/schedulers/ddim.ts
+- [X] T064 [P] [US1] Implement DPM++ 2M scheduler in packages/genai/src/webnn/image/schedulers/dpmpp-2m.ts
 - [ ] T065 [US1] Implement shape rebuild in `ActionContext.ensureShape` (rebuild only shape-dependent components, re-stream weights from configured handles, emit `rebuild` progress; reuse constant `MLTensor`s when feature-detected) in packages/genai/src/webnn/host.ts
 
 ### UI

@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "pnpm --filter @ahoge/gen-ui dev",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
   },
   "devDependencies": {
     "typescript": "^7.0.2"
