@@ -1,3 +1,5 @@
+import { resolveCoverage } from "../../../src/webnn/core/weights/coverage";
+import type { SourceIndex } from "../../../src/webnn/core/weights/readers";
 import { ldmUnetToDiffusers, ldmVaeToDiffusers } from "../../../src/webnn/image/pipelines/sd15/mapping";
 import { textEncoder } from "../../../src/webnn/image/pipelines/sd15/text-encoder";
 import { unet } from "../../../src/webnn/image/pipelines/sd15/unet";
@@ -97,5 +99,51 @@ describe("LDM single-file mapping", () => {
   it("ignores encoder-side VAE keys", () => {
     expect(ldmVaeToDiffusers("encoder.conv_in.weight")).toBeNull();
     expect(ldmVaeToDiffusers("quant_conv.weight")).toBeNull();
+  });
+});
+
+describe("standalone VAE files", () => {
+  // Header-only index: coverage reads names and shapes, never data.
+  const indexOf = (tensors: [string, number[]][]): SourceIndex => {
+    const location = { type: "import" as const, id: "vae", path: "" };
+    return {
+      location,
+      entries: tensors.map(([name, shape]) => ({
+        name,
+        shape,
+        dataType: "float16",
+        offset: 0,
+        length: 0,
+        source: { name: "vae.safetensors", size: 0, read: async () => new Uint8Array() },
+        location,
+      })),
+      folders: [],
+      files: ["vae.safetensors"],
+      readFile: async () => undefined,
+      locate: () => location,
+    };
+  };
+  const manifestShape = (canonical: string) => [...vaeDecoder.weights[canonical].shape];
+  const attn = (canonical: string) => /attentions\.0\.to_(q|k|v|out\.0)\.weight$/.test(canonical);
+
+  it("locates an LDM-format VAE file (no checkpoint prefix, encoder keys ignored)", async () => {
+    const ldm = ldmVaeKeys().map((k): [string, number[]] => {
+      const canonical = ldmVaeToDiffusers(k)!;
+      const shape = manifestShape(canonical);
+      return [k, attn(canonical) ? [...shape, 1, 1] : shape];
+    });
+    const index = indexOf([...ldm, ["encoder.conv_in.weight", [128, 3, 3, 3]], ["quant_conv.weight", [8, 8, 1, 1]]]);
+    expect((await resolveCoverage(vaeDecoder, index)).status).toMatchObject({ status: "located", location: { scheme: "ldm-vae-file" } });
+  });
+
+  it("locates a diffusers-format VAE file outside its folder, including legacy attention names", async () => {
+    const tensors = Object.keys(vaeDecoder.weights).map((k): [string, number[]] => [
+      k.replace(".to_q.", ".query."),
+      manifestShape(k),
+    ]);
+    expect((await resolveCoverage(vaeDecoder, indexOf(tensors))).status).toMatchObject({
+      status: "located",
+      location: { scheme: "diffusers-vae-file" },
+    });
   });
 });

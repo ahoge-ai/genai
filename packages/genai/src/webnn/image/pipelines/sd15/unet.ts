@@ -3,6 +3,7 @@ import * as nn from "../../../core/nn";
 import { GraphNet, ManifestNet, type Net } from "./blocks";
 import { unetConfig as cfg, vaeConfig } from "./config";
 import { unetSchemes } from "./mapping";
+import { unetSources } from "./sources";
 
 /** UNet2DConditionModel walk (diffusers module names), shared by manifest and graph. */
 export function unetWalk<T>(net: Net<T>, sample: T): T {
@@ -74,6 +75,7 @@ export const unet = defineComponent({
   }),
   weights: manifest(),
   mapping: unetSchemes,
+  sources: unetSources,
   ops: [
     "conv2d", "add", "mul", "matmul", "transpose", "reshape", "concat", "split", "softmax", "sigmoid",
     "gelu", "layerNormalization", "resample2d", "sin", "cos",

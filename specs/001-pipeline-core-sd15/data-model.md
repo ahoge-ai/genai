@@ -34,7 +34,7 @@ Entities, relationships, validation, and state. Wire types are defined in
 | Pipeline | id, components, shape constraint, required ops, predictionType, schedulers, diffusers class names, detect, actions | Scheduler ids must support predictionType |
 | Component | id, inputs/outputs(env), weight manifest, naming schemes, default sources (+files), ops, shapeDependent, precision prefs | `w(name)` outside manifest throws at build |
 | FileComponent | id, folder?, layouts of required files, default sources (+files), parse(files, layout) → value | Non-graph (e.g. tokenizer); parsed when located and at load; never bundled |
-| NameScheme | id, folder, match, transform | Ordered; first with any match decides |
+| NameScheme | id, folder, match, transform | Ordered; the one matching the most manifest tensors decides (earlier on ties) |
 | SourceIndex | tensor entries (headers only), folder indexes | Built by readers; no bulk data read |
 | TensorEntry | name, dtype, shape, offset, length, source | Offsets within source size |
 | PrecisionPlan | per component: compute type, conversions | Resolved at load; shown in LoadEvents/LoadedImageModel |
@@ -44,7 +44,7 @@ Entities, relationships, validation, and state. Wire types are defined in
 
 ## Coverage rules (FR-013, FR-014)
 
-Per component: first naming scheme matching ≥1 tensor decides → all manifest tensors present with
+Per component: the naming scheme matching the most manifest tensors decides (earlier on ties) → all manifest tensors present with
 compatible shape → `located`; otherwise `mismatch`. Matches from two different files →
 `conflict`. Data types may differ from the manifest (resolved by precision). File components:
 first layout with all files present (in the component's diffusers `folder`, or the root) and

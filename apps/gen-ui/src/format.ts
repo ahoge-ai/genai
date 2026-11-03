@@ -9,5 +9,6 @@ export function formatBytes(bytes: number): string {
 }
 
 export function formatLocation(location: FileLocation): string {
-  return location.type === "app" ? `app directory/${location.path}` : `imported ${location.path || "file"}`;
+  if (location.type === "app") return `app directory/${location.path}`;
+  return location.path ? `picked folder/${location.path}` : "picked file or folder";
 }

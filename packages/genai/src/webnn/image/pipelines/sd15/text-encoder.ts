@@ -2,6 +2,7 @@ import { defineComponent, type TensorSpec } from "../../../core/component";
 import * as nn from "../../../core/nn";
 import { textConfig as cfg } from "./config";
 import { textEncoderSchemes } from "./mapping";
+import { textEncoderSources } from "./sources";
 
 function manifest(): Record<string, TensorSpec> {
   const weights: Record<string, TensorSpec> = {};
@@ -36,6 +37,7 @@ export const textEncoder = defineComponent({
   outputs: ({ computeType }) => ({ hidden_states: { dataType: computeType, shape: [1, cfg.maxLength, cfg.hidden] } }),
   weights: manifest(),
   mapping: textEncoderSchemes,
+  sources: textEncoderSources,
   ops: ["gather", "add", "mul", "matmul", "transpose", "reshape", "softmax", "sigmoid", "layerNormalization"],
   shapeDependent: false,
   precision: { prefer: ["float16", "float32"] },

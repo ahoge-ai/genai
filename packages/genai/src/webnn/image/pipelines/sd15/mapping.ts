@@ -118,10 +118,14 @@ export const unetSchemes: NameScheme[] = [
   scheme("diffusers-file", "", (k) => k),
 ];
 
+// Standalone VAE files (e.g. vae-ft-mse-840000-ema-pruned): LDM key layout without the
+// checkpoint prefix, or a diffusers VAE file outside its folder. They share a few names
+// (`decoder.conv_in`, `post_quant_conv`); coverage picks the scheme matching the most tensors.
 export const vaeSchemes: NameScheme[] = [
   scheme("ldm-single-file", LDM_VAE, ldmVaeToDiffusers, { transform: squeezeConv1x1 }),
   { ...scheme("diffusers", "", legacyDiffusersVae, { transform: squeezeConv1x1 }), folder: "vae" },
-  scheme("diffusers-file", "", legacyDiffusersVae, { transform: squeezeConv1x1 }),
+  scheme("ldm-vae-file", "", ldmVaeToDiffusers, { transform: squeezeConv1x1 }),
+  scheme("diffusers-vae-file", "", legacyDiffusersVae, { transform: squeezeConv1x1 }),
 ];
 
 export const textEncoderSchemes: NameScheme[] = [

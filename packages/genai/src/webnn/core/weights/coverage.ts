@@ -69,6 +69,10 @@ function missing(component: AnyComponent): ResolvedComponent {
 
 function resolveTensors(component: Component, index: SourceIndex, only?: string): ResolvedComponent | undefined {
   const { id, label } = component;
+  // The scheme matching the most manifest tensors decides (the first on ties). Formats share some
+  // names (e.g. `decoder.conv_in` in LDM and diffusers VAE files), so "first with any match" would
+  // let a lone shared name pick the wrong scheme.
+  let best: { scheme: NameScheme; matched: Map<string, TensorEntry> } | undefined;
   for (const scheme of component.mapping) {
     if (only && scheme.id !== only) continue;
     const matched = new Map<string, TensorEntry>();
@@ -76,50 +80,50 @@ function resolveTensors(component: Component, index: SourceIndex, only?: string)
       const canonical = scheme.match(entry.name);
       if (canonical !== null && canonical in component.weights) matched.set(canonical, entry);
     }
-    if (matched.size === 0) continue;
-
-    const byFile = new Map<string, TensorEntry>();
-    for (const entry of matched.values()) byFile.set(JSON.stringify(entry.location), entry);
-    if (byFile.size > 1) {
-      return {
-        status: {
-          id,
-          label,
-          status: "conflict",
-          locations: [...byFile.values()].map((e) => ({ location: e.location, scheme: scheme.id })),
-        },
-      };
-    }
-
-    const first = matched.values().next().value!;
-    const location: ComponentLocation = {
-      // Folder schemes locate the folder holding the tensors (e.g. `unet/`), single files the file.
-      location: scheme.folder ? parentOf(first.location) : first.location,
-      scheme: scheme.id,
-    };
-    const missingNames: string[] = [];
-    const mismatched: Extract<ComponentStatus, { status: "mismatch" }>["mismatched"] = [];
-    for (const [name, spec] of Object.entries(component.weights)) {
-      const entry = matched.get(name);
-      if (!entry) {
-        missingNames.push(name);
-        continue;
-      }
-      const shape = scheme.transform ? scheme.transform(name, entry).shape : entry.shape;
-      if (!sameShape(shape, spec.shape)) {
-        mismatched.push({
-          name,
-          expected: { dataType: spec.dataType, shape: [...spec.shape] },
-          actual: { dataType: entry.dataType, shape: entry.shape },
-        });
-      }
-    }
-    if (missingNames.length || mismatched.length) {
-      return { status: { id, label, status: "mismatch", location, missing: missingNames, mismatched } };
-    }
-    return { status: { id, label, status: "located", location }, tensors: matched, scheme };
+    if (matched.size > (best?.matched.size ?? 0)) best = { scheme, matched };
   }
-  return undefined;
+  if (!best) return undefined;
+  const { scheme, matched } = best;
+  const byFile = new Map<string, TensorEntry>();
+  for (const entry of matched.values()) byFile.set(JSON.stringify(entry.location), entry);
+  if (byFile.size > 1) {
+    return {
+      status: {
+        id,
+        label,
+        status: "conflict",
+        locations: [...byFile.values()].map((e) => ({ location: e.location, scheme: scheme.id })),
+      },
+    };
+  }
+
+  const first = matched.values().next().value!;
+  const location: ComponentLocation = {
+    // Folder schemes locate the folder holding the tensors (e.g. `unet/`), single files the file.
+    location: scheme.folder ? parentOf(first.location) : first.location,
+    scheme: scheme.id,
+  };
+  const missingNames: string[] = [];
+  const mismatched: Extract<ComponentStatus, { status: "mismatch" }>["mismatched"] = [];
+  for (const [name, spec] of Object.entries(component.weights)) {
+    const entry = matched.get(name);
+    if (!entry) {
+      missingNames.push(name);
+      continue;
+    }
+    const shape = scheme.transform ? scheme.transform(name, entry).shape : entry.shape;
+    if (!sameShape(shape, spec.shape)) {
+      mismatched.push({
+        name,
+        expected: { dataType: spec.dataType, shape: [...spec.shape] },
+        actual: { dataType: entry.dataType, shape: entry.shape },
+      });
+    }
+  }
+  if (missingNames.length || mismatched.length) {
+    return { status: { id, label, status: "mismatch", location, missing: missingNames, mismatched } };
+  }
+  return { status: { id, label, status: "located", location }, tensors: matched, scheme };
 }
 
 async function resolveFiles(

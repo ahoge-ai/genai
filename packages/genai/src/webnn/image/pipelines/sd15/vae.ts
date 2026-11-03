@@ -2,6 +2,7 @@ import { defineComponent } from "../../../core/component";
 import { GraphNet, ManifestNet, type Net } from "./blocks";
 import { vaeConfig as cfg } from "./config";
 import { vaeSchemes } from "./mapping";
+import { vaeSources } from "./sources";
 
 /** AutoencoderKL decoder walk (diffusers module names), including post_quant_conv. */
 export function vaeDecoderWalk<T>(net: Net<T>, latent: T): T {
@@ -45,6 +46,7 @@ export const vaeDecoder = defineComponent({
   }),
   weights: manifest(),
   mapping: vaeSchemes,
+  sources: vaeSources,
   ops: ["conv2d", "add", "mul", "matmul", "transpose", "reshape", "softmax", "sigmoid", "layerNormalization", "resample2d"],
   shapeDependent: true,
   // The SD VAE can overflow in fp16 on some inputs; if artifacts appear, require float32 here.

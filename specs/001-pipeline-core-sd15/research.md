@@ -83,12 +83,14 @@ names to canonical names. SD1.5 ships two schemes per component:
 Standalone VAE files (used to replace a checkpoint's VAE) come in both namings without a prefix
 or folder: LDM (`decoder.up.*`, `post_quant_conv.*`; scheme `ldm-vae-file`, reusing the LDM rename
 table) and diffusers (`decoder.up_blocks.*`; scheme `diffusers-vae-file`). Both are appended to
-the VAE's scheme list; since a full checkpoint's VAE tensors all carry `first_stage_model.`, the
-earlier scheme decides for checkpoints and these only match standalone files.
+the VAE's scheme list; a full checkpoint's VAE tensors all carry `first_stage_model.`, so these
+only match standalone files. The two standalone namings share a few names (`decoder.conv_in`,
+`decoder.conv_out`, `post_quant_conv`).
 
-Coverage resolution tries each scheme per component against the combined tensor index of all
-provided files; the first scheme with any matching tensor decides the component (full → covered,
-partial → mismatch).
+Coverage resolution tries each scheme per component against the source's tensor index; the scheme
+matching the most manifest tensors decides the component, the earlier one on ties (full → covered,
+partial → mismatch). "First scheme with any match" was rejected during implementation: the shared
+names would let the diffusers scheme decide (and fail) for an LDM VAE file, and vice versa.
 
 **Rationale**: Single-file `.safetensors` (LDM naming) is how fine-tunes ship; download sources and diffusers folders on
 Hugging Face use diffusers naming. A list of schemes keeps topology independent of naming (FR-031)

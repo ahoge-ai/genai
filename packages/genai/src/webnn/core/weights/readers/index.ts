@@ -2,13 +2,14 @@ import { HostError } from "../../../../protocol";
 import { joinPath, walk, type Root } from "../../../roots";
 import { throwIfAborted } from "../../runtime/scheduling";
 import { fileSource } from "../byte-source";
+import { diffusersReader, preferFp16 } from "./diffusers";
 import { safetensorsReader } from "./safetensors";
 import type { FileReader, FolderReader, SourceIndex, TensorEntry } from "./types";
 
 export * from "./types";
 
 const fileReaders: FileReader[] = [safetensorsReader];
-const folderReaders: FolderReader[] = [];
+const folderReaders: FolderReader[] = [diffusersReader];
 
 export function registerReader(reader: FileReader | FolderReader): void {
   if (reader.kind === "file") fileReaders.push(reader);
@@ -63,8 +64,7 @@ export async function indexComponentRoot(
   }
 
   const files = await listFiles(handle, signal);
-  const direct = files.filter((f) => !f.includes("/") && fileReaderFor(f, modality));
-  const preferred = direct.filter((f) => !direct.includes(f.replace(/\.([^.]+)$/, ".fp16.$1")));
+  const preferred = preferFp16(files.filter((f) => !f.includes("/") && fileReaderFor(f, modality)));
   const entries: TensorEntry[] = [];
   for (const name of preferred) {
     throwIfAborted(signal);

@@ -77,6 +77,35 @@ describe("importModel", () => {
     expect(await readFake(app, "downloads/models/stub/vocab/vocab.json")).toBe('{"hello":1}');
   });
 
+  it("downloads a missing graph component as a subfolder and verifies it when adding", async () => {
+    const files: Record<string, Uint8Array | string> = {
+      "net/config.json": "{}",
+      "net/model.safetensors": makeSafetensors({ "w.weight": { dtype: "F16", shape: [2, 2] } }),
+      "vocab.json": "{}",
+    };
+    const fetchFn = (async (url: string, init?: RequestInit) => {
+      const path = decodeURIComponent(String(url).split("/resolve/main/")[1]);
+      const body = files[path];
+      if (body === undefined) return new Response(null, { status: 404 });
+      const bytes = typeof body === "string" ? new TextEncoder().encode(body) : body;
+      return new Response(init?.method === "HEAD" ? null : (bytes as BodyInit), { headers: { "content-length": String(bytes.length) } });
+    }) as unknown as typeof fetch;
+    const { host } = await initialized({ fetch: fetchFn });
+    // Detected as the stub pipeline, but holds no `net` tensors.
+    const checkpoint = fakeFile("other.safetensors", makeSafetensors({ "stub.other.weight": { dtype: "F16", shape: [1] } }));
+    const events = await drive(host, host.importModel(handle(checkpoint)), accept(host));
+    expect(requests(events).filter((r) => r.kind === "confirm-download").map((r) => (r as { source: { repo: string } }).source.repo)).toEqual([
+      "stub/net",
+      "stub/vocab",
+    ]);
+    const r = result(events);
+    expect(r.configuration!.components.net).toEqual({
+      scheme: "stub-folder",
+      location: { type: "app", path: "downloads/models/stub/net/net" },
+    });
+    expect(await host.addModel(r.configuration!)).toMatchObject({ availability: "available" });
+  });
+
   it("makes no network request when the download already exists", async () => {
     const fetchFn = vi.fn();
     const { host } = await initialized({

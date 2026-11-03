@@ -111,8 +111,8 @@ interface Downloads {
 // folder reader, because `model_index.json` is never downloaded.
 ```
 
-For each scheme in order: collect entries the scheme matches (restricted to its `folder` for
-folder sources). First scheme with ≥1 match decides: all manifest names present with compatible
+For each scheme: collect entries the scheme matches (restricted to its `folder` for folder
+sources). The scheme with the most matched manifest names decides (the earlier one on ties; R5): all manifest names present with compatible
 shape (after `transform`) → `located` (location: the file, or for folder schemes the folder holding
 it, e.g. `…/unet`); else `mismatch`. Matches from two different files →
 `conflict`. File components: in the component's `folder` (diffusers) or the root, the first layout
