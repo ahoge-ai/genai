@@ -80,7 +80,7 @@ Rules:
 - The output schema of an implementing action equals the base output (pipelines MAY add fields
   via `extend` on output in a later revision; not needed now).
 
-## SD1.5 txt2img (FR-024, FR-031)
+## SD1.5 txt2img (FR-028, FR-035)
 
 `restrict`: `sizeFields` from the SD1.5 shape constraint (multiples of 64, 256–1024, default
 512). `extend`: `scheduler` (Euler default, Euler Ancestral, DDIM, DPM++ 2M; all
@@ -96,6 +96,6 @@ boundary in the component's compute type; JS math runs in float32.
 scheduler — demonstrates a non-iterative pipeline omitting it). Two tiny WebNN components
 (`field`, `colorize`) whose weights live in a few-KB fixture `.safetensors` shipped in the repo
 (`tests/fixtures/test-pattern.safetensors`, plus a variant containing only `field` to exercise
-`missing` + download from a local dev-server URL). Detection keys on a `test_pattern.` tensor
-prefix. Exercises discover → (download) → add → load → generate. A second fixture pipeline
+`missing` with no default source → `select-files`). Detection keys on a `test_pattern.` tensor
+prefix. Exercises import → add → load → generate. A second fixture pipeline
 (`test-pattern-alt`) also detecting the same file exercises multiple matches (US4).

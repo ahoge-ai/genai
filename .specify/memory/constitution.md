@@ -4,8 +4,9 @@
 
 ### I. Host Interface as the Boundary
 
-All generation is accessed through a host interface per modality (for images:
-discover, add, list, load, unload, generate). Clients, including the UI, MUST depend only on this
+All generation is accessed through a host interface per modality (for images, operations such as
+initialize, import, add, list, load, unload, and generate; the feature contracts define the exact
+methods). Clients, including the UI, MUST depend only on this
 interface, never on a host's internals. The **browser host** (the host built now) MUST execute all
 model compute through WebNN graphs, with no backend-specific compute paths (raw WebGPU kernels,
 WASM inference runtimes); non-tensor steps (tokenizers, schedulers, pre/post-processing) are plain
@@ -86,9 +87,11 @@ an addition rather than a redesign.
 - **Hosts**: The browser host runs in the user's browser with WebNN. Additional hosts (e.g. Node)
   are future work and are added behind the same interface.
 - **Model files**: Model files live on the user's disk. The browser host accesses them through the
-  File System Access API and MUST NOT copy weights into browser storage (IndexedDB, OPFS, Cache);
-  downloads of missing components are written to a user-chosen disk location. Model
-  *configurations* (including file handles) MAY be persisted.
+  File System Access API and MUST NOT copy weights into browser storage (IndexedDB, OPFS, Cache).
+  Imported model files are referenced in place; downloads of missing components are written to a
+  user-chosen app directory. Model *configurations* are persisted as files and reference model
+  files by location; host-internal file handles MAY be persisted by the host and never appear in
+  configurations.
 - **Language & layout**: TypeScript in a pnpm monorepo. The library is `@ahoge/genai`
   (`packages/genai`) with subpath exports per layer (protocol, browser host); the reference UI is
   `@ahoge/gen-ui` (`apps/gen-ui`). The library MUST NOT depend on the UI.
@@ -124,4 +127,4 @@ adding a principle or materially expanding guidance, PATCH for clarifications. R
 and changes MUST verify compliance; added complexity MUST be justified against Principle VI.
 Runtime agent guidance lives in `AGENTS.md`.
 
-**Version**: 2.0.1 | **Ratified**: 2026-11-01 | **Last Amended**: 2026-11-01
+**Version**: 2.0.2 | **Ratified**: 2026-11-01 | **Last Amended**: 2026-11-02

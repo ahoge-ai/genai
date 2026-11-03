@@ -32,7 +32,11 @@
 ## Notes
 
 - Revised 2026-11-01 for model-first discovery and the host interface; re-validated, all pass.
+- Revised 2026-11-02 for the app directory, default sources, input requests, and importing one
+  picked file or folder referenced in place (discovery directories dropped); re-validated against
+  constitution v2.0.2, all pass. 37 FRs, 14 SCs, 6 user stories.
 - The spec names WebNN, the File System Access API, JSON Schema, and JSON-RPC because they are
-  constitutional constraints (v2.0.0), not implementation choices; frameworks and code structure
-  stay in the plan.
+  constitutional constraints, not implementation choices; frameworks and code structure stay in
+  the plan. The app directory layout, `{ type: "hf", repo }` sources, and file-location shapes are
+  user-specified product decisions (they define what users see on disk and in configurations).
 - Model names and tensor/checkpoint concepts are domain terms.

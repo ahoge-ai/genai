@@ -26,7 +26,7 @@ per-op data-type support into precision resolution (R3). Absence of `navigator.m
 separately.
 
 **Rationale**: `opSupportLimits()` is the spec mechanism for this, so hardware float support is
-detected directly rather than assumed (FR-019, FR-020).
+detected directly rather than assumed (FR-023, FR-024).
 
 **Alternatives**: Building a probe graph per op (slow, noisy errors); no check (fails mid-load).
 
@@ -80,50 +80,69 @@ names to canonical names. SD1.5 ships two schemes per component:
 | UNet | `model.diffusion_model.*` (renamed + reshaped) | `*` in `unet/` file |
 | VAE decoder | `first_stage_model.decoder.*`, `first_stage_model.post_quant_conv.*` | `decoder.*`, `post_quant_conv.*` in `vae/` file |
 
+Standalone VAE files (used to replace a checkpoint's VAE) come in both namings without a prefix
+or folder: LDM (`decoder.up.*`, `post_quant_conv.*`; scheme `ldm-vae-file`, reusing the LDM rename
+table) and diffusers (`decoder.up_blocks.*`; scheme `diffusers-vae-file`). Both are appended to
+the VAE's scheme list; since a full checkpoint's VAE tensors all carry `first_stage_model.`, the
+earlier scheme decides for checkpoints and these only match standalone files.
+
 Coverage resolution tries each scheme per component against the combined tensor index of all
 provided files; the first scheme with any matching tensor decides the component (full → covered,
 partial → mismatch).
 
 **Rationale**: Single-file `.safetensors` (LDM naming) is how fine-tunes ship; download sources and diffusers folders on
-Hugging Face use diffusers naming. A list of schemes keeps topology independent of naming (FR-027)
+Hugging Face use diffusers naming. A list of schemes keeps topology independent of naming (FR-031)
 and makes "UNet-only" files work naturally (SC-005).
 
 **Alternatives**: Canonical LDM naming (diffusers graph code is easier to cross-check); converting
 whole files offline (requires a tool outside the browser).
 
-## R6. Download sources for missing components
+## R6. Default sources and downloads
 
-**Decision**: Pipelines list known download sources per component as diffusers-layout file sets,
-e.g. SD1.5 from the `stable-diffusion-v1-5/stable-diffusion-v1-5` Hugging Face repo
-(`text_encoder/model.fp16.safetensors`, `unet/diffusion_pytorch_model.fp16.safetensors`,
-`vae/diffusion_pytorch_model.fp16.safetensors`, plus `model_index.json` and component
-`config.json`), each with a static byte size (verified by a dev script via `HEAD`), so discovery
-needs no network. `download` streams each file
-(`fetch` body → `FileSystemWritableFileStream`) into the user-chosen folder at its diffusers
-relative path, so the folder becomes a discoverable diffusers-layout model (SC-005).
+**Decision**: Pipelines declare default sources per component as `{ type: "hf", repo, revision? }`
+plus the exact repo files the component needs and the scheme/layout that locates it there. SD1.5:
+`text_encoder`, `unet`, `vae` from `stable-diffusion-v1-5/stable-diffusion-v1-5` (each
+component's `config.json` and fp16 `.safetensors`, listed by exact path); `tokenizer` from
+`openai/clip-vit-large-patch14` (`vocab.json`, `merges.txt`). Files download to
+`<app>/downloads/models/<org>/<repo>/<path in repo>` as plain files (no blob store or symlinks, unlike
+the HF cache). Downloads use `@huggingface/hub` (`downloadFile`/`fileDownloadInfo` for sizes, browser-
+compatible) or plain `fetch` of `https://huggingface.co/<repo>/resolve/<revision>/<path>` if the
+library adds weight; both stream the body into a `FileSystemWritableFileStream`. Sizes are looked
+up during `importModel` only when a default source is needed, then a `confirm-download` input
+request lists files and total size. The downloads folder is never scanned: coverage checks a
+source's exact files by path and indexes those files directly, grouped by subfolder (no
+`model_index.json` is downloaded, so the diffusers folder reader is not involved). One revision
+per repo is kept.
 
-**Rationale**: Files end up on disk where the user wants them; writable streams commit on `close()`
-and discard on `abort()`, so interrupted downloads never leave a file that looks complete.
-Writing `model_index.json` makes the folder self-describing.
+**Rationale**: One shared download location means a component downloaded for one model is found by
+every later model needing it. Writable streams commit on `close()` and discard on `abort()`, so
+interrupted downloads never leave a file that looks complete. Exact file lists avoid a repo listing
+call and keep partially downloaded repos from looking like models.
 
-**Alternatives**: Range-fetching only needed tensors into memory at load (rejected — violates "no
-weights in browser, files on disk" and makes loads network-dependent).
-Risk: repository locations may move; URLs live in one SD1.5 file.
+**Alternatives**: User-chosen folder per download (rejected: repetitive, files scattered); the HF
+cache directory (rejected: symlinked blobs, hidden path, one grant per snapshot); glob file
+patterns (rejected: need a repo listing request); scanning downloads as model sources (rejected: a
+partial diffusers repo would appear as an incomplete model).
+Risk: repository locations may move; sources live in one file per pipeline.
 
 ## R7. Tokenizer
 
 **Decision**: Implement a minimal CLIP BPE tokenizer in TypeScript (lowercasing, regex
-pre-tokenization, byte-level BPE, BOS/EOS, pad/truncate to 77) and **bundle** `vocab.json` and
-`merges.txt` with the browser host as static assets. All pipeline assets are fetched by the async
-factory `BrowserImageHost.create()` before the host is usable, never during load or generate, so
-SC-007 holds. Truncation
-emits a `prompt-truncated` warning event.
+pre-tokenization, byte-level BPE, BOS/EOS, pad/truncate to 77). Its files are **not bundled**: the
+tokenizer is a `FileComponent` (diffusers folder `tokenizer`) with two layouts holding the same
+data — `vocab-merges` (`vocab.json` + `merges.txt`, as in diffusers folders) and `tokenizer-json`
+(`tokenizer.json`, the Hugging Face fast-tokenizer format: `model.vocab` and `model.merges`) —
+and default source `openai/clip-vit-large-patch14` (layout `vocab-merges`). Files are parsed when
+the component is located (they are small) and again at `loadModel`. Truncation emits a
+`prompt-truncated` warning event.
 
-**Rationale**: ~150 lines and ~1.5 MB of static data, identical across SD1.5 fine-tunes; bundling
-avoids a "missing tokenizer" step for every single-file checkpoint.
+**Rationale**: Keeps the host free of model data, treats every model input uniformly, and lets a
+diffusers folder be complete on its own. Every SD1.5 model uses the same CLIP tokenizer, so
+single-file checkpoints share one ~1.5 MB download. Parsing when located means a broken tokenizer
+is reported at import, not at load.
 
-**Alternatives**: `@huggingface/transformers` (large, brings ONNX Runtime); treating the tokenizer
-as a downloadable component (adds friction for no variation).
+**Alternatives**: `@huggingface/transformers` (large, brings ONNX Runtime); bundling the files with
+the host (rejected: puts model data in the host and a fetch at startup).
 
 ## R8. Schedulers and determinism
 
@@ -179,8 +198,9 @@ what SD1.5 uses now (Principle VI).
 
 **Decision**: gen-ui depends only on `ImageGenerationHost` (protocol layer), instantiating the
 browser host in-process. Views: model list (availability, load/unload, remove); "Add model" flow
-(pick file or folder → discover → choose match → component nodes in React Flow coloured by status
-→ complete missing via download-to-folder or pick files → add); generate view (action picker,
+(pick file or folder → `importModel` stream rendering its input requests: choose match, confirm
+downloads, pick files → component nodes in React Flow coloured by status → replace a component
+with a picked file → name → add); generate view (action picker,
 `SchemaForm` rendering JSON Schema + hints via Mantine, progress, cancel, output by `kind` hint,
 save). Host runs on the main thread with cooperative yielding.
 
@@ -221,7 +241,7 @@ enum as a dropdown showing labels and descriptions; the enum in the action's JSO
 the source of valid values (only compatible schedulers). A Node host would return its own scheduler
 catalog with the same ids where equivalent.
 
-**Rationale**: Gives typed dropdowns (FR-025) without UI code per type; the same hint will serve
+**Rationale**: Gives typed dropdowns (FR-029) without UI code per type; the same hint will serve
 future catalogs (VAEs, LoRAs) without UI changes.
 
 **Alternatives**: Plain `z.enum` with ids (no labels/descriptions); a dedicated control per type
@@ -230,14 +250,17 @@ in the UI (violates schema-only rendering).
 ## R15. Host interface shape and transport readiness
 
 **Decision**: `ImageGenerationHost` as proposed by the user, with these refinements:
-- `describe()` added (source kinds, device summary, catalogs).
-- `loadModel` and the new `download` return `AsyncIterable` of events, like `generate`, because
-  both are long-running and must report progress (Constitution VII). `loadModel` ends with a
+- `describe()` added (initialized, source kinds, device summary, catalogs).
+- `initialize`, `importModel`, and `loadModel` return `AsyncIterable` of events, like
+  `generate`, because they are long-running or may need user input (R18) and must report progress
+  (Constitution VII). `loadModel` ends with a
   `loaded` event carrying `LoadedImageModel`.
 - Cancellation: in-process, an `AbortSignal` option or the iterator's `return()`; over JSON-RPC, the
   transport maps either to a cancel notification for the request id.
-- `removeModel(id)` and optional `authorize(id)` added (FR-018); `discover` takes `CallOptions`
-  for cancellation.
+- `removeModel(id)`, `respond(requestId, answer)` (R18), and `locateComponent` (replace a
+  component with a picked file) added; `discover` + `download` became one `importModel(source)`
+  stream that identifies, completes (downloads or asks for files), and returns a ready
+  configuration.
 - Generation may emit non-terminal `warning` events; the load `check` event carries precision.
 - WebNN build/dispatch failures that indicate allocation failure are classified as
   `out-of-memory`, with a lower-memory supported precision in `details.suggestedPrecision`.
@@ -247,46 +270,80 @@ in the UI (violates schema-only rendering).
   renders JSON Schema only.
 
 **Rationale**: Keeps the user's method set while satisfying progress/cancel and serializability.
-Mirroring `generate`'s streaming shape for load and download gives one event-handling pattern.
+Mirroring `generate`'s streaming shape for every long-running call gives one event-handling pattern.
 
 **Alternatives**: Promise-returning `loadModel` with a separate host-wide event channel (two
 patterns, harder correlation); sending zod over the wire (not serializable).
 
-## R16. Discovery
+## R16. Import and detection
 
 **Decision**: Two reader kinds, both modality-tagged (`image`):
 - **File readers** by extension (`.safetensors`) → tensor index.
 - **Folder readers** recognised by markers: `diffusers` (has `model_index.json`; reads its
-  `_class_name` and component subfolders' `.safetensors` headers + `config.json`). A folder no
-  folder reader recognises is treated as the set of model files directly inside it.
+  `_class_name` and component subfolders' `.safetensors` headers + `config.json`).
 
-Each pipeline provides `detect(sourceIndex) → DetectResult | null` (variant, confidence); core
-then computes per-component coverage via the components' naming schemes (R5), attaches downloads,
-and computes device compatibility. For diffusers
-folders, pipelines also declare the `_class_name`s they accept (SD1.5: `StableDiffusionPipeline`).
-SD1.5 detection checks key tensors and shapes (cross-attention width 768, 4 latent channels) and
-reports variants (9-channel → `inpainting`, unsupported). `discover` returns every match from every
-pipeline; device compatibility (R2/R3, from headers) is attached to each.
+`importModel` indexes exactly the picked file or folder (FR-010); a folder no folder reader
+recognises is `no-reader`. Each pipeline provides `detect(sourceIndex) → DetectResult | null`
+(variant, confidence); core then computes per-component coverage via the components' naming
+schemes (R5), falls back to default sources already in the app directory's downloads (R6), and
+computes device compatibility. For diffusers folders, pipelines declare the `_class_name`s they
+accept (SD1.5: `StableDiffusionPipeline`) and check component configs, because the class name alone
+is shared (SD2 also uses `StableDiffusionPipeline`): SD1.5 needs `unet/config.json`
+`cross_attention_dim` 768 and `in_channels` 4. Single files: key tensors and shapes (cross-attention
+width 768, 4 latent channels). Variants come from the UNet input channels: 9 → `inpainting`, 8 →
+`instruct-pix2pix` (both unsupported). Several matches → `choose` input request; the import
+concerns one source, so asking does not block anything else.
 
 **Rationale**: Per-pipeline detection keeps core model-agnostic (Principle V) and makes adding a
-pipeline self-contained; headers-only reading keeps discovery fast (FR-009).
+pipeline self-contained; metadata-only reading keeps import fast (FR-011). Importing one picked
+item, never scanning, matches how users think of "adding a model".
 
 **Alternatives**: Central hand-coded detector (couples core to models); asking the user for the
-pipeline first (rejected by user).
+pipeline first (rejected by user); scanning user folders (discovery directories, rejected by user:
+unwanted scanning, unclear where component files come from).
 
-## R17. Persistence and file access
+## R17. App directory, imports, and persistence
 
-**Decision**: Model entries (configuration, action descriptors, and the `FileSystemHandle`s for
-each location) are stored in IndexedDB (handles are structured-cloneable). On `listModels`, the
-host checks `queryPermission` per handle → `available` / `needs-permission`, and verifies files
-still exist → `missing-files`. Re-granting needs `requestPermission` from a user gesture, so the
-browser host implements the optional protocol method `authorize(id)` (advertised via
-`describe().capabilities.authorize`), which the UI calls from a click handler; `loadModel` on a
-`needs-permission` entry fails with `permission-required`.
+**Decision**: The browser host requires an app directory, obtained by `initialize()`: on first use
+it emits `select-directory` (purpose `app`); the client answers with a handle from
+`showDirectoryPicker({ mode: "readwrite" })`. The handle is stored in IndexedDB (handles are
+structured-cloneable); in later sessions `initialize()` checks `queryPermission({ mode:
+"readwrite" })` and emits `permission` when needed. The host creates `models/` and
+`downloads/models/`. Model configurations are JSON files `models/<id>.json` (id = slug of the name,
+de-duplicated), referencing files only by `FileLocation`.
 
-**Rationale**: Handles, not weights, are persisted (constitution). Making re-authorization an
-optional, advertised protocol method keeps the UI on the interface only (Constitution I) while
-hosts without the concept simply omit it.
+Imported files and folders are referenced in place. Each picked handle is first tried against the
+app directory with `FileSystemDirectoryHandle.resolve()` (inside → `app` location); otherwise it is
+compared with stored import handles via `isSameEntry` and reuses that id on a match (overwriting
+the stored handle), or gets a new UUID. Imports live in IndexedDB as `id → handle`; imports no
+configuration references are dropped when `initialize` ends with `ready` and on `removeModel`
+(abandoned imports and unused replacement picks would otherwise accumulate). `listModels` reads `models/`, then checks
+each referenced import's permission (`needs-permission`) and file existence (`missing-files`;
+unknown import id counts as missing). `loadModel` emits `permission` (target `import`) as needed.
 
-**Alternatives**: Session-only entries (rejected by user); storing file paths (not available in
-browsers).
+**Rationale**: Mirrors Electron's `userData`, so a future Node host uses real paths with the same
+protocol. Configurations on disk are readable, portable, and survive clearing browser data except
+for the grants. No copying of multi-GB files. Only handles live in browser storage (constitution:
+no weights there).
+
+**Alternatives**: Copying imports into the app directory (doubles disk use, slow for multi-GB
+files); requiring models inside the app directory (forces users to move files); discovery
+directories scanned for models (previous design, rejected); OPFS (violates "model files on disk").
+
+## R18. Input requests (elicitation)
+
+**Decision**: Streams may emit `input-required` events carrying an `InputRequest` (`permission`,
+`select-directory`, `confirm-download`, `select-files`, `choose`); the client answers with
+`respond(requestId, answer)` or `{ kind: "declined" }`. The host keeps one pending request per
+stream; cancelling the stream withdraws it. In the browser, `permission` answers must arrive within
+a user gesture: the UI calls `respond` from the click handler and the host calls
+`requestPermission` before any other `await`. Pickers are shown by the client, which passes
+`handle` sources in answers. This replaces the optional `authorize(id)` method and the
+client-driven retry on `permission-required`.
+
+**Rationale**: One mechanism for every host-initiated question, usable over JSON-RPC (an event out,
+a method call back), modelled on MCP elicitation. Hosts without permissions (Node) simply never
+emit `permission`.
+
+**Alternatives**: Per-purpose methods (`authorize`, `confirmDownload`; more surface, client must
+know when to call them); a host-wide event channel (harder to correlate with the operation).
