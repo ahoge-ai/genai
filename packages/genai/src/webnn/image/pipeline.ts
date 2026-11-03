@@ -1,12 +1,12 @@
 import type { z } from "zod";
-import type { BuildEnv, Component, TensorSpec } from "../core/component";
+import type { BuildEnv, Component, FileComponent, TensorSpec } from "../core/component";
 import type { Rng } from "../core/runtime/rng";
 import type { SourceIndex } from "../core/weights/readers/types";
 import type { SchedulerInstance } from "./schedulers";
 import { schedulerCatalog } from "./schedulers";
 
-export { defineComponent } from "../core/component";
-export type { BuildEnv, Component, TensorSpec } from "../core/component";
+export { defineComponent, defineFileComponent } from "../core/component";
+export type { BuildEnv, Component, ComponentSource, FileComponent, TensorSpec } from "../core/component";
 
 export interface Range {
   multipleOf: number;
@@ -36,10 +36,11 @@ export interface ActionContext {
   tensor(spec: TensorSpec, data?: ArrayBufferView): Promise<MLTensor>;
   read(tensor: MLTensor): Promise<ArrayBuffer>;
   computeType(componentId: string): MLOperandDataType;
-  asset<T>(name: string): T;
+  /** Parsed value of a file component, read from disk at `loadModel`. */
+  file<T>(componentId: string): T;
   scheduler(id: string, steps: number): SchedulerInstance;
   rng(seed: number): Rng;
-  encodePng(rgba: Uint8ClampedArray, width: number, height: number): Promise<Uint8Array>;
+  encodePng(rgba: Uint8ClampedArray, width: number, height: number): Promise<Uint8Array<ArrayBuffer>>;
   progress(event: { stage: "rebuild" | "encode" | "denoise" | "decode"; step?: number; total?: number }): void;
   warn(code: string, message: string, details?: Record<string, unknown>): void;
   signal: AbortSignal;
@@ -61,8 +62,8 @@ export interface ImagePipelineDefinition {
   id: string;
   name: string;
   components: Component[];
-  /** Bundled resources (e.g. tokenizer vocab), fetched once when the host is created. */
-  assets?: Record<string, () => Promise<unknown>>;
+  /** Non-graph components made of plain files (e.g. tokenizer), part of every configuration. */
+  files?: FileComponent[];
   shape: ShapeConstraint;
   requirements: { ops: string[] };
   predictionType?: PredictionType;
@@ -80,7 +81,7 @@ export interface ImagePipeline extends ImagePipelineDefinition {
 
 export function defineImagePipeline(def: ImagePipelineDefinition): ImagePipeline {
   const ids = new Set<string>();
-  for (const c of def.components) {
+  for (const c of [...def.components, ...(def.files ?? [])]) {
     if (ids.has(c.id)) throw new TypeError(`Pipeline "${def.id}": duplicate component id "${c.id}"`);
     ids.add(c.id);
   }
@@ -108,4 +109,9 @@ export function pipelineOps(pipeline: ImagePipeline): string[] {
 export function defaultShape(pipeline: ImagePipeline): BuildEnv["shape"] {
   const { width, height, frames } = pipeline.shape;
   return { width: width.default, height: height.default, ...(frames ? { frames: frames.default } : {}) };
+}
+
+/** Graph and file components, in configuration order. */
+export function allComponents(pipeline: ImagePipeline): (Component | FileComponent)[] {
+  return [...pipeline.components, ...(pipeline.files ?? [])];
 }

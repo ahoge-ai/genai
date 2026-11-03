@@ -24,6 +24,25 @@ export class FakeFileHandle {
   async isSameEntry(other: unknown) {
     return other === this;
   }
+  /** Writes are buffered and become visible on `close()`; `abort()` discards them. */
+  async createWritable() {
+    if (this.permission !== "granted") throw new DOMException("not allowed", "NotAllowedError");
+    const chunks: Uint8Array[] = [];
+    return {
+      write: async (chunk: Uint8Array | string) => {
+        chunks.push(typeof chunk === "string" ? new TextEncoder().encode(chunk) : new Uint8Array(chunk));
+      },
+      close: async () => {
+        const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+        let pos = 0;
+        for (const c of chunks) (out.set(c, pos), (pos += c.length));
+        this.data = out;
+      },
+      abort: async () => {
+        chunks.length = 0;
+      },
+    };
+  }
 }
 
 export class FakeDirectoryHandle {
@@ -54,6 +73,23 @@ export class FakeDirectoryHandle {
     this.permission = "granted";
     return this.permission;
   }
+  async isSameEntry(other: unknown) {
+    return other === this;
+  }
+  async removeEntry(name: string) {
+    if (!this.children.delete(name)) throw new DOMException(`${name} not found`, "NotFoundError");
+  }
+  /** Path segments from this directory to `handle`, or null when it is not inside. */
+  async resolve(handle: unknown): Promise<string[] | null> {
+    for (const [name, child] of this.children) {
+      if (child === handle) return [name];
+      if (child instanceof FakeDirectoryHandle) {
+        const rest = await child.resolve(handle);
+        if (rest) return [name, ...rest];
+      }
+    }
+    return handle === this ? [] : null;
+  }
 }
 
 export function fakeFile(name: string, data: Uint8Array | string): FileSystemFileHandle {
@@ -61,7 +97,20 @@ export function fakeFile(name: string, data: Uint8Array | string): FileSystemFil
   return new FakeFileHandle(name, bytes) as unknown as FileSystemFileHandle;
 }
 
-export function fakeDirectory(name: string, tree: Tree): FileSystemDirectoryHandle {
+/** Read a file from a fake directory tree (test assertions). */
+export async function readFake(dir: FileSystemDirectoryHandle, path: string): Promise<string | undefined> {
+  let current = dir as unknown as FakeDirectoryHandle;
+  const parts = path.split("/");
+  for (const part of parts.slice(0, -1)) {
+    const next = current.children.get(part);
+    if (!(next instanceof FakeDirectoryHandle)) return undefined;
+    current = next;
+  }
+  const file = current.children.get(parts.at(-1)!);
+  return file instanceof FakeFileHandle ? new TextDecoder().decode(file.data) : undefined;
+}
+
+export function fakeDirectory(name: string, tree: Tree = {}): FileSystemDirectoryHandle {
   const dir = new FakeDirectoryHandle(name);
   for (const [child, value] of Object.entries(tree)) {
     if (value instanceof Uint8Array || typeof value === "string") {

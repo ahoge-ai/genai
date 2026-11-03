@@ -2,7 +2,7 @@ import { blobSource } from "../../../src/webnn/core/weights/byte-source";
 import { readSafetensorsHeader } from "../../../src/webnn/core/weights/readers/safetensors";
 import { makeSafetensors } from "../../helpers/fs-handles";
 
-const location = { root: { kind: "path" as const, path: "x" }, key: "x" };
+const location = { type: "import" as const, id: "x", path: "" };
 const source = (bytes: Uint8Array) => blobSource(new Blob([bytes as BlobPart]), "model.safetensors");
 
 describe("safetensors reader", () => {

@@ -41,6 +41,5 @@ export function renameScheme(
 
 /** Entries visible to a scheme: its folder group for folder sources, everything else otherwise. */
 export function entriesForScheme(scheme: NameScheme, entries: TensorEntry[]): TensorEntry[] {
-  if (!scheme.folder) return entries.filter((e) => e.location.group === undefined);
-  return entries.filter((e) => e.location.group === scheme.folder);
+  return entries.filter((e) => e.group === scheme.folder);
 }

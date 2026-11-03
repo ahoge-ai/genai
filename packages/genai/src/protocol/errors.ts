@@ -1,4 +1,5 @@
 export type ErrorCode =
+  | "not-initialized"
   | "no-webnn"
   | "unsupported"
   | "no-precision"
@@ -10,6 +11,7 @@ export type ErrorCode =
   | "mismatch"
   | "conflict"
   | "permission-required"
+  | "declined"
   | "missing-files"
   | "unknown-model"
   | "download-failed"

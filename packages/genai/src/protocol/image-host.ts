@@ -11,17 +11,17 @@ export interface CallOptions {
 export interface ImageGenerationHost {
   describe(): Promise<HostDescription>;
 
-  discover(
-    source: ImageModelSource | ImageModelSource[],
-    opts?: CallOptions,
-  ): Promise<DiscoveredImageModel[]>;
-  download(request: DownloadRequest, opts?: CallOptions): AsyncIterable<DownloadEvent>;
+  /** Obtain the app directory. Every method but `describe` fails with `not-initialized` until `ready`. */
+  initialize(opts?: CallOptions): AsyncIterable<InitializeEvent>;
+  /** Answer an input request emitted on any stream. */
+  respond(requestId: string, answer: InputAnswer): Promise<void>;
+
+  importModel(source: ImageModelSource, opts?: CallOptions): AsyncIterable<ImportEvent>;
+  locateComponent(request: LocateComponentRequest): Promise<ComponentStatus>;
 
   addModel(config: ImageModelConfiguration): Promise<ImageModelEntry>;
   listModels(): Promise<ImageModelEntry[]>;
   removeModel(id: string): Promise<void>;
-  /** Present iff `describe().capabilities.authorize`; call from a direct user action. */
-  authorize?(id: string): Promise<void>;
 
   loadModel(id: string, options?: LoadOptions, opts?: CallOptions): AsyncIterable<LoadEvent>;
   unloadModel(id: string): Promise<void>;
@@ -33,10 +33,10 @@ export interface ImageGenerationHost {
 
 export interface HostDescription {
   host: { id: string; name: string; version: string };
+  initialized: boolean;
   sourceKinds: ImageModelSource["kind"][];
   device: { available: boolean; reason?: string; dataTypes?: string[] };
   catalogs: Record<string, CatalogEntry[]>;
-  capabilities: { authorize: boolean };
   pipelines: { id: string; name: string }[];
 }
 
@@ -46,27 +46,81 @@ export interface CatalogEntry {
   description?: string;
 }
 
-// Sources and discovery
-
 export type ImageModelSource =
   | { kind: "handle"; handle: FileSystemFileHandle | FileSystemDirectoryHandle }
   | { kind: "path"; path: string }
   | { kind: "url"; url: string };
 
-export interface ComponentLocation {
-  source: ImageModelSource;
-  /** Relative path within a folder source. */
-  path?: string;
-  /** Naming convention id, e.g. "ldm-single-file", "diffusers". */
-  scheme: string;
-}
+// Input requests
 
-export interface TensorInfo {
-  dataType: string;
-  shape: number[];
-}
+export type InputRequiredEvent = { type: "input-required"; request: InputRequest };
 
-export interface DiscoveredImageModel {
+export type InputRequest =
+  | {
+      id: string;
+      kind: "permission";
+      message: string;
+      target: { type: "app" } | { type: "import"; id: string; name: string };
+    }
+  | { id: string; kind: "select-directory"; message: string; purpose: "app" }
+  | {
+      id: string;
+      kind: "confirm-download";
+      message: string;
+      source: DefaultSource;
+      files: { path: string; bytes?: number }[];
+      totalBytes?: number;
+      destination: FileLocation;
+    }
+  | {
+      id: string;
+      kind: "select-files";
+      message: string;
+      component: { id: string; label: string };
+      directory: boolean;
+      extensions?: string[];
+    }
+  | {
+      id: string;
+      kind: "choose";
+      message: string;
+      options: { id: string; label: string; description?: string }[];
+    };
+
+/** Distributes over the union, so each request kind keeps its own fields. */
+export type InputRequestBody = InputRequest extends infer R ? (R extends InputRequest ? Omit<R, "id"> : never) : never;
+
+export type InputAnswer =
+  | { kind: "permission"; granted: true }
+  | { kind: "select-directory"; source: ImageModelSource }
+  | { kind: "confirm-download"; confirmed: true }
+  | { kind: "select-files"; source: ImageModelSource }
+  | { kind: "choose"; id: string }
+  | { kind: "declined" };
+
+// Initialization and file locations
+
+export type InitializeEvent = InputRequiredEvent | { type: "ready"; appDirectory: { name: string } } | ErrorEvent;
+
+/** Paths use `/`, never start with `/`; `""` is the root (for an imported file, the file itself). */
+export type FileLocation = { type: "app"; path: string } | { type: "import"; id: string; path: string };
+
+// Importing
+
+export type ImportEvent =
+  | InputRequiredEvent
+  | {
+      type: "progress";
+      stage: "read" | "download" | "verify";
+      path?: string;
+      bytes?: number;
+      totalBytes?: number;
+    }
+  | { type: "done"; result: ImportResult }
+  | ErrorEvent;
+
+export interface ImportResult {
+  source: FileLocation;
   pipeline: { id: string; name: string };
   variant?: { id: string; supported: boolean; reason?: string };
   components: ComponentStatus[];
@@ -75,14 +129,36 @@ export interface DiscoveredImageModel {
   compatibility: {
     ok: boolean;
     missingOps: string[];
+    /** Reachable compute data types on this device. */
     precisions: string[];
   };
   suggestedName: string;
+  /** Present when complete; name = suggestedName. */
+  configuration?: ImageModelConfiguration;
+}
+
+export interface ComponentLocation {
+  /** File, or folder for folder-based schemes and file components. */
+  location: FileLocation;
+  /** Naming convention / layout id, e.g. "ldm-single-file", "diffusers", "vocab-merges". */
+  scheme: string;
+}
+
+/** `repo` = "<org>/<repo>". */
+export interface DefaultSource {
+  type: "hf";
+  repo: string;
+  revision?: string;
+}
+
+export interface TensorInfo {
+  dataType: string;
+  shape: number[];
 }
 
 export type ComponentStatus =
   | { id: string; label: string; status: "located"; location: ComponentLocation }
-  | { id: string; label: string; status: "missing"; downloads: DownloadOption[] }
+  | { id: string; label: string; status: "missing"; sources: { source: DefaultSource; files: string[] }[] }
   | {
       id: string;
       label: string;
@@ -90,45 +166,36 @@ export type ComponentStatus =
       location: ComponentLocation;
       missing: string[];
       mismatched: { name: string; expected: TensorInfo; actual: TensorInfo }[];
+      reason?: string;
     }
   | { id: string; label: string; status: "conflict"; locations: ComponentLocation[] };
 
-export interface DownloadOption {
-  id: string;
-  label: string;
-  /** `path` is the relative destination within the download folder. */
-  files: { url: string; path: string; bytes?: number }[];
-  totalBytes?: number;
+export interface LocateComponentRequest {
+  pipelineId: string;
+  componentId: string;
+  source: ImageModelSource;
 }
-
-// Downloads
-
-export interface DownloadRequest {
-  option: DownloadOption;
-  destination: ImageModelSource;
-}
-
-export type DownloadEvent =
-  | { type: "progress"; path: string; bytes: number; totalBytes?: number }
-  | { type: "done"; locations: ComponentLocation[] }
-  | ErrorEvent;
 
 // Model list
 
 export interface ImageModelConfiguration {
   name: string;
-  pipelineId: string;
+  pipeline: string;
   variant?: string;
+  /** Every component id (incl. file components) → location. */
   components: Record<string, ComponentLocation>;
 }
 
 export interface ImageModelEntry {
+  /** File stem in `models/`. */
   id: string;
   name: string;
   pipeline: { id: string; name: string };
   configuration: ImageModelConfiguration;
-  availability: "available" | "needs-permission" | "missing-files";
-  missingFiles?: string[];
+  availability: "available" | "needs-permission" | "missing-files" | "invalid";
+  missingFiles?: FileLocation[];
+  /** For "invalid". */
+  reason?: string;
   actions: ActionDescriptor[];
   loaded: boolean;
 }
@@ -149,6 +216,7 @@ export interface LoadOptions {
 }
 
 export type LoadEvent =
+  | InputRequiredEvent
   | {
       type: "progress";
       stage: "check" | "read" | "convert" | "build";

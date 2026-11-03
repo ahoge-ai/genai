@@ -1,6 +1,6 @@
-import { HostError } from "../../../../protocol";
+import { HostError, type FileLocation } from "../../../../protocol";
 import type { ByteSource } from "../byte-source";
-import type { EntryLocation, FileReader, TensorDataType, TensorEntry } from "./types";
+import type { FileReader, TensorDataType, TensorEntry } from "./types";
 
 const DTYPES: Record<string, TensorDataType> = {
   F16: "float16",
@@ -17,7 +17,7 @@ const MAX_HEADER = 100 * 1024 * 1024;
 
 export async function readSafetensorsHeader(
   source: ByteSource,
-  location: EntryLocation,
+  location: FileLocation,
   signal?: AbortSignal,
 ): Promise<TensorEntry[]> {
   const corrupt = (why: string) => new HostError("corrupt-file", `${source.name}: ${why}`, { file: source.name });

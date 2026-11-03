@@ -25,13 +25,14 @@ interface TensorEntry {
   length: number;
   source: ByteSource;
   location: FileLocation;            // protocol type: the file holding the tensor
+  group?: string;                    // subfolder group (e.g. "unet") that folder naming schemes see
 }
 
 interface FileReader {
   kind: "file";
   modality: "image";
   extensions: string[];              // [".safetensors"]
-  open(source: ByteSource, signal?: AbortSignal): Promise<TensorEntry[]>;
+  open(source: ByteSource, location: FileLocation, signal?: AbortSignal): Promise<TensorEntry[]>;
 }
 
 interface FolderReader {
@@ -39,31 +40,38 @@ interface FolderReader {
   modality: "image";
   id: string;                        // "diffusers"
   recognises(dir: FileSystemDirectoryHandle): Promise<boolean>;   // e.g. has model_index.json
-  open(dir: FileSystemDirectoryHandle, signal?: AbortSignal): Promise<FolderIndex>;
+  open(dir: FileSystemDirectoryHandle, root: Root, signal?: AbortSignal): Promise<FolderIndex>;
 }
 
 interface FolderIndex {
+  readerId: string;
   className?: string;                              // model_index.json _class_name
   groups: { path: string; config?: unknown; entries: TensorEntry[] }[];  // per subfolder
-  files: string[];                                 // all relative file paths (for file components)
 }
 
-type SourceIndex = {
-  location: FileLocation;            // protocol type: the imported file or folder
+interface SourceIndex {
+  location: FileLocation;            // protocol type: the imported file or folder, or a download
   entries: TensorEntry[];            // tensors (headers only)
   folders: FolderIndex[];
-};
+  files: string[];                   // relative paths of the files available (file components)
+  readFile(path: string): Promise<Blob | undefined>;
+  locate(path: string): FileLocation;
+}
 
 function registerReader(r: FileReader | FolderReader): void;
 // One picked file or folder (spec FR-010): folder → first folder reader that recognises it, else
 // no-reader; file → reader for its extension, else no-reader. Nothing else is examined.
 function indexSource(root: Root, modality: "image", signal?: AbortSignal): Promise<SourceIndex>;
-// Re-index a configured location (addModel verification, loadModel).
-function indexLocation(location: FileLocation, roots: Roots, modality: "image"): Promise<SourceIndex>;
+// One component's root: a picked source (locateComponent, select-files) or a configured location
+// (addModel verification, loadModel). A file → its reader (other files are only listed, for file
+// components); a folder → its direct model files (`*.fp16.*` preferred), entries tagged `group`.
+function indexComponentRoot(root: Root, modality: "image",
+                            options?: { group?: string; signal?: AbortSignal }): Promise<SourceIndex>;
 
 // Host-internal: an import or the app directory, plus how to name locations under it.
 interface Root { handle: FileSystemFileHandle | FileSystemDirectoryHandle; locate(path: string): FileLocation }
-interface Roots { app: FileSystemDirectoryHandle; import(id: string): Promise<Root | null> }
+// Roots (roots.ts): register(handle) → FileLocation, rootFor(location) → Root | null,
+// permission(location), forgetUnreferenced(ids); handles persist in IndexedDB.
 ```
 
 Files use the reader for their extension. `.safetensors`: read 8-byte LE header length, parse JSON header, skip
@@ -87,7 +95,10 @@ interface NameScheme {
 
 ```ts
 function resolveCoverage(component: Component | FileComponent, index: SourceIndex,
-                         downloads: Downloads): Promise<ComponentStatus>;
+                         options?: { downloads?: Downloads; scheme?: string; folder?: string })
+  : Promise<{ status: ComponentStatus; tensors?; scheme?; value? }>;
+// scheme: verify only the configured naming scheme / layout; folder: where file-component layouts are
+// (default: the component's folder in diffusers folders, else the root).
 
 // Host-internal view of downloads/models/: checked by path, never scanned.
 interface Downloads {
@@ -102,7 +113,8 @@ interface Downloads {
 
 For each scheme in order: collect entries the scheme matches (restricted to its `folder` for
 folder sources). First scheme with ≥1 match decides: all manifest names present with compatible
-shape (after `transform`) → `located`; else `mismatch`. Matches from two different files →
+shape (after `transform`) → `located` (location: the file, or for folder schemes the folder holding
+it, e.g. `…/unet`); else `mismatch`. Matches from two different files →
 `conflict`. File components: in the component's `folder` (diffusers) or the root, the first layout
 whose files are all present → read and `parse` → `located` (parse failure → `mismatch` with
 `reason`); some files of a layout but no complete layout → `mismatch`. If nothing in the source

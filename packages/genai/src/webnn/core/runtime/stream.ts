@@ -1,6 +1,8 @@
 import { HostError } from "../../../protocol";
 import type { ErrorEvent } from "../../../protocol";
 
+const NON_TERMINAL = new Set(["progress", "warning", "input-required"]);
+
 export interface StreamSink<E> {
   emit(event: E): void;
   signal: AbortSignal;
@@ -43,7 +45,7 @@ export function eventStream<E extends { type: string }>(
           while (true) {
             const event = queue.shift();
             if (event) {
-              const terminal = event.type !== "progress" && event.type !== "warning";
+              const terminal = !NON_TERMINAL.has(event.type);
               if (terminal) finished = true;
               return { value: event, done: false };
             }

@@ -41,7 +41,7 @@ importers:
         version: 19.3.0(@types/react@19.3.0)
       '@vitejs/plugin-react':
         specifier: ^6.1.2
-        version: 6.1.2(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))
+        version: 6.1.2(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))
       postcss:
         specifier: ^8.5.32
         version: 8.5.32
@@ -53,7 +53,7 @@ importers:
         version: 7.0.1(postcss@8.5.32)
       vite:
         specifier: ^8.3.5
-        version: 8.3.5(sugarss@5.0.2(postcss@8.5.32))
+        version: 8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32))
 
   packages/genai:
     dependencies:
@@ -61,12 +61,15 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
       '@vitest/browser':
         specifier: ^5.0.5
-        version: 5.0.5(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)
+        version: 5.0.5(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)
       '@vitest/browser-playwright':
         specifier: ^5.0.5
-        version: 5.0.5(playwright@1.64.1)(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)
+        version: 5.0.5(playwright@1.64.1)(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)
       fake-indexeddb:
         specifier: ^6.2.7
         version: 6.2.7
@@ -75,7 +78,7 @@ importers:
         version: 1.64.1
       vitest:
         specifier: ^5.0.5
-        version: 5.0.5(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))
+        version: 5.0.5(@types/node@26.6.6)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))
 
 packages:
 
@@ -256,6 +259,9 @@ packages:
 
   '@types/estree@1.0.10':
     resolution: {integrity: sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==}
+
+  '@types/node@26.6.6':
+    resolution: {integrity: sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==}
 
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
@@ -826,6 +832,9 @@ packages:
     engines: {node: '>=16.20.0'}
     hasBin: true
 
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
+
   use-callback-ref@1.3.3:
     resolution: {integrity: sha512-jQL3lRnocaFtu3V00JToYz/4QkNWswxijDaCVNZRiRTO3HQDLsdu1ZtmIUvV4yPp+rvWm5j0y0TG/S61cuijTg==}
     engines: {node: '>=10'}
@@ -1109,6 +1118,10 @@ snapshots:
 
   '@types/estree@1.0.10': {}
 
+  '@types/node@26.6.6':
+    dependencies:
+      undici-types: 8.9.0
+
   '@types/react-dom@19.3.0(@types/react@19.3.0)':
     dependencies:
       '@types/react': 19.3.0
@@ -1177,35 +1190,35 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@vitejs/plugin-react@6.1.2(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))':
+  '@vitejs/plugin-react@6.1.2(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
-      vite: 8.3.5(sugarss@5.0.2(postcss@8.5.32))
+      vite: 8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32))
 
-  '@vitest/browser-playwright@5.0.5(playwright@1.64.1)(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)':
+  '@vitest/browser-playwright@5.0.5(playwright@1.64.1)(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)':
     dependencies:
-      '@vitest/browser': 5.0.5(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)
-      '@vitest/mocker': 5.0.5(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))
+      '@vitest/browser': 5.0.5(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)
+      '@vitest/mocker': 5.0.5(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))
       playwright: 1.64.1
       tinyrainbow: 3.2.0
-      vitest: 5.0.5(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))
+      vitest: 5.0.5(@types/node@26.6.6)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))
     transitivePeerDependencies:
       - bufferutil
       - msw
       - utf-8-validate
       - vite
 
-  '@vitest/browser@5.0.5(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)':
+  '@vitest/browser@5.0.5(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)':
     dependencies:
       '@blazediff/core': 1.10.0
-      '@vitest/mocker': 5.0.5(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))
+      '@vitest/mocker': 5.0.5(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))
       '@vitest/ui': 5.0.5(vitest@5.0.5)
       '@vitest/utils': 5.0.5
       magic-string: 1.4.5
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.0.5(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))
+      vitest: 5.0.5(@types/node@26.6.6)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))
       ws: 8.22.1
     transitivePeerDependencies:
       - bufferutil
@@ -1213,14 +1226,14 @@ snapshots:
       - utf-8-validate
       - vite
 
-  '@vitest/mocker@5.0.5(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))':
+  '@vitest/mocker@5.0.5(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.0.5
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.3.5(sugarss@5.0.2(postcss@8.5.32))
+      vite: 8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32))
 
   '@vitest/pretty-format@5.0.5':
     dependencies:
@@ -1236,7 +1249,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.0.5(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))
+      vitest: 5.0.5(@types/node@26.6.6)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))
 
   '@vitest/utils@5.0.5':
     dependencies:
@@ -1582,6 +1595,8 @@ snapshots:
       '@typescript/typescript-win32-arm64': 7.0.2
       '@typescript/typescript-win32-x64': 7.0.2
 
+  undici-types@8.9.0: {}
+
   use-callback-ref@1.3.3(@types/react@19.3.0)(react@19.3.1):
     dependencies:
       react: 19.3.1
@@ -1603,7 +1618,7 @@ snapshots:
 
   util-deprecate@1.0.2: {}
 
-  vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)):
+  vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -1611,13 +1626,14 @@ snapshots:
       rolldown: 1.2.16
       tinyglobby: 0.2.17
     optionalDependencies:
+      '@types/node': 26.6.6
       fsevents: 2.3.3
       sugarss: 5.0.2(postcss@8.5.32)
 
-  vitest@5.0.5(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32))):
+  vitest@5.0.5(@types/node@26.6.6)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32))):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.0.5(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))
+      '@vitest/mocker': 5.0.5(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -1628,10 +1644,11 @@ snapshots:
       tinybench: 6.2.2
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
-      vite: 8.3.5(sugarss@5.0.2(postcss@8.5.32))
+      vite: 8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32))
       why-is-node-running: 3.2.1
     optionalDependencies:
-      '@vitest/browser-playwright': 5.0.5(playwright@1.64.1)(vite@8.3.5(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)
+      '@types/node': 26.6.6
+      '@vitest/browser-playwright': 5.0.5(playwright@1.64.1)(vite@8.3.5(@types/node@26.6.6)(sugarss@5.0.2(postcss@8.5.32)))(vitest@5.0.5)
       '@vitest/ui': 5.0.5(vitest@5.0.5)
     transitivePeerDependencies:
       - msw
